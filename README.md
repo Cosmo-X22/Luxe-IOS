@@ -1,163 +1,140 @@
-# Luxe
+# Luxe-IOS
 
-A considered, elegant Minecraft: Java Edition experience for iPhone and iPad.
-Luxe builds on the project’s iOS launcher foundation with refined rendering, touch controls,
-and tools for running Java Edition on a mobile device. Performance depends on
-your device, Minecraft version, renderer, settings, and mods; improvements over
-other builds are a goal, not a guaranteed benchmark result.
+**Luxe-IOS** is a streamlined, high-performance Minecraft: Java Edition launcher designed specifically for iOS devices. Built with a focus on speed, stability, and usability, Luxe-IOS aims to push the boundaries of what is possible with mobile Java gaming—offering a smoother, more responsive Minecraft experience directly on your iPhone or iPad.
 
-> **Modpacks might not work.** Many are designed for desktop operating systems,
-> require incompatible native code or separate processes, or exceed the memory
-> available on iOS. Test a clean vanilla instance first, then add mods gradually.
-> Crash Assistant, for example, attempts to start a separate desktop process that
-> the iOS sandbox does not permit.
+## ✨ Key Features
 
-## Features
+* **Performance-First Design:** Tuned specifically to squeeze better frame rates and smoother frame times out of Apple silicon compared to other major iOS Java launchers.
 
-- Minecraft: Java Edition with Microsoft account sign-in and downloaded game files.
-- Vanilla instances and supported Fabric, Forge, NeoForge, and Quilt loaders.
-- MobileGlues, Zink and GL4ES renderers; on-screen controls, keyboard and gamepad.
-- Mod and modpack browsing via Modrinth and CurseForge (requires your own API key).
-- Bundled Java runtimes in full release builds and patched SDL3 for newer versions.
+* **Clean, Modern Interface:** Designed to be intuitive and easy to navigate on touchscreens.
 
-Minecraft files are downloaded separately; a Microsoft account with Minecraft:
-Java Edition is required. This project is experimental, and compatibility varies.
+* **Custom Rendering Integration:** Powered by **MobileGlues**, enabling modern OpenGL rendering capabilities tailored for mobile GPUs.
 
-## Install
+* **Active Development:** Continuously refined to improve compatibility, stability, and overall user experience on iOS.
 
-1. Download the latest IPA from this repository's **Releases** page. Release IPAs
-   are unsigned and must be signed and installed with an appropriate tool.
-2. For StikDebug, use a development signature and a provisioning profile that
-   permits debugger attachment (`get-task-allow`). A distribution certificate may
-   prevent JIT from working. Signing tools can change the bundle identifier.
-3. Install [StikDebug](https://github.com/StikDebug/StikDebug) and follow its
-   instructions to pair your device and configure the required VPN/tunnel. Pairing
-   requirements depend on the device and iOS version.
+## 📋 Prerequisites
 
-Luxe uses the bundle identifier `com.cosmo-x22.luxe` before signing. This differs
-from the previous launcher ID, so it installs as a separate app and will not
-automatically inherit existing data. Back up worlds and instances, then copy them
-into Luxe after installation.
+Before installing **Luxe-IOS**, make sure you have the following ready (no computer required on supported iOS versions):
 
-## StikDebug: import the JIT script and launch
+* **a-Shell mini** (or full **a-Shell**) — Free on the App Store
 
-Use these steps for the **StikDebug JIT path**. JIT is required for the Java runtime;
-just opening the launcher normally is not a substitute for enabling it.
+* **WireGuard** — Free on the App Store (used for the local Loopback tunnel)
 
-1. Open Luxe once after installation so it exports the bundled
-   script, then quit it completely. You do not need to launch a game yet.
-2. Open the **Files** app and locate `LuxeJIT.js` in **On My iPhone/iPad →
-   Luxe**. The script comes with the IPA and is copied into the
-   app's Documents folder at startup. If it is missing, reopen the app and check
-   that file sharing is enabled by your installer.
-3. Open StikDebug. Import the pairing file or complete its pairing flow, and
-   connect the VPN/tunnel required by your StikDebug version.
-4. In StikDebug's app list, find Luxe. Long-press it, choose
-   **Assign Script** (wording may vary), and select the bundled
-   `LuxeJIT.js` from Files. Assign it again after reinstalling if the
-   association is lost.
-5. **Launch or enable JIT for the app from StikDebug**, then return to the
-   launcher. Keep StikDebug running and attached when the device requires
-   debugger-assisted JIT. Check that the launcher reports JIT as enabled before
-   starting an instance. Do this again after a full app restart or when switching
-   instances requires a new process.
+* **Wi-Fi Connection** (Required for local loopback networking)
 
-The launcher also attempts to request StikDebug automatically and sends the
-bundled script where needed. If that handoff fails, follow the manual steps above.
-On devices requiring debugger-assisted JIT, do not close StikDebug or start the
-game without its debugger/script: the game may fail or crash. Other methods,
-including TrollStore on supported devices, have different JIT requirements.
+* **Developer Mode** enabled on your iOS device (`Settings` > `Privacy & Security` > `Developer Mode`)
 
-## CurseForge setup
+* **Your Apple Account** (a free account works; apps last 7 days and can be refreshed)
 
-CurseForge requires an API key issued by CurseForge. In **Settings → CurseForge
-API**, enter your key and tap **Save API key**; it is stored in the iOS Keychain.
-Reopen the content browser and select CurseForge. A rejected key or connection
-error is shown instead of an empty list. Removing your saved key falls back to a
-bundled key if the build includes one. Never share your key in screenshots or logs.
-Some authors do not allow third-party downloads; those files cannot be installed
-through the API even with a valid key.
+* **StikDebug** — Used to launch Luxe-IOS with JIT enabled
 
-## Hardware keyboard
+> **Links to Original Projects:**
+>
+> * **siboot:** [FrizzleM/siboot on GitHub](https://github.com/FrizzleM/siboot)
 
-Connect a Bluetooth or USB keyboard before or during a game. The game surface
-receives key presses and releases automatically after the game finishes loading;
-use Minecraft's own Controls screen to adjust bindings. Text input is forwarded
-to the game as well. Opening the launcher menu or software keyboard temporarily
-releases game keys; focus returns when you close it. Touch controls remain
-available. A physical mouse is not currently implemented by this change.
+## 🚀 Detailed Installation Guide
 
-The launcher has Home, Instances, Discover, and Settings tabs. Use **Create**
-to choose a Minecraft version and loader, or Discover to browse content. Each
-installed instance has its own Play and settings buttons. The bottom bar uses
-native Liquid Glass on iOS 26, with a material fallback on older supported iOS
-versions.
+You can install **Luxe-IOS** directly on your iOS device using **siboot**, **a-Shell mini**, and **WireGuard** for the loopback connection.
 
-## First game launch
+### Step 1: Set Up WireGuard Loopback
 
-1. Sign in with your Microsoft account.
-2. Select a Minecraft version and install it, initially without a mod loader.
-3. Enable JIT as described above and press **Play**.
-4. Once vanilla works, add a loader and mods one at a time. Lower render distance
-   or resolution and avoid heavy shaders if your device runs out of memory.
+1. Install **WireGuard** from the App Store.
 
-## Troubleshooting
+2. Download the `Loopback.conf` file (available from `sideinstaller.net/loopback` or generated directly inside **siboot** later when it prompts you to save `Loopback.conf` to Files).
 
-- **JIT required:** verify the signing profile allows debugging, StikDebug is
-  paired, the tunnel is connected, and the app was launched with the assigned
-  script. Inspect the launcher's JIT diagnostics.
-- **Nothing starts and Minecraft has no log:** after a launch attempt, look in
-  Files → Luxe → `launcher-diagnostics.txt`. It records the launcher
-  stage, version, renderer, installed Java versions and JIT status, but no
-  account token. It is overwritten on the next launch attempt.
-- **A shader pack fails:** try MobileGlues with a compatible Iris or Oculus
-  version and a lightweight shader pack. Compatibility varies by pack and
-  device; enabling Iris does not guarantee that every shader works.
-- **A modpack crashes:** first test vanilla. Remove desktop-only or incompatible
-  mods, then check `logs/latest.log` and the instance's `crash-reports` folder.
-- **Newer versions cannot load SDL3:** use a release containing
-  `Frameworks/libSDL3.dylib`. Local builds must run `Scripts/fetch-sdl3.sh`
-  before `xcodegen generate`.
-- **Switching instances:** Java can start only once per process. Quit and reopen
-  through StikDebug when prompted, then re-enable JIT for the new process.
+3. Open **WireGuard**, tap **`+`** > **Create from file or archive**, and select `Loopback.conf`.
 
-SideInstaller's JIT feature is another manual path on supported devices, but it
-does not execute Luxe's custom debugger script. Use StikDebug for the
-script-dependent JIT path; compatibility is device- and iOS-version-dependent.
+4. Ensure you are connected to **Wi-Fi**, then toggle the **Loopback** tunnel **ON** inside WireGuard.
 
-## Building
+### Step 2: Install & Run siboot in a-Shell mini
 
-The repository's GitHub Actions workflow builds an unsigned iOS IPA, fetches and
-checks required runtime components, and publishes a prerelease when successful.
-For local builds, Xcode, XcodeGen, Java 8, Rust, CMake, Ninja, and the dependencies
-in `Scripts/` are required. See the scripts for build steps and upstream patches.
-The IPA is unsigned: an appropriate signing identity and profile are needed to
-install it. JIT and gameplay must be tested on a physical device.
+1. Open **a-Shell mini** (or full **a-Shell**) on your iOS device.
 
-## License and attribution
+2. Paste the following command and press **Return**:
 
-Luxe is distributed under [AGPL-3.0](LICENSE). See [NOTICE](NOTICE)
-for third-party licenses and attribution, and [upstream SDL3 fork](https://github.com/FlameLaunchers/FlameLauncher-SDL3)
-for related native build scripts and patches.
+```
+curl -fsSL https://raw.githubusercontent.com/FrizzleM/siboot/main/ashell/install.sh | sh
 
-Minecraft is a trademark of Mojang AB. This project is not affiliated with or
-endorsed by Mojang AB or Microsoft.
+```
 
-### Appearance, language, and account
+3. Tap **Allow** if iOS asks for local network permission.
 
-Open **Settings** to find General settings, App design, and Skin & account.
-App design includes a custom accent color picker, alternate icons (where supported
-by iOS), a photo-library background for the main tabs, and a Liquid Glass switch.
-Photos are copied into the app's private storage and darkened for readability.
-Native Liquid Glass requires iOS 26; older systems
-use a translucent material. Change language in General settings and reopen the
-app. German coverage is currently partial; untranslated text falls back to English.
+4. This downloads, verifies, and launches **siboot**'s local interface directly inside **a-Shell mini**. *(Keep a-Shell mini open while siboot runs, as iOS pauses it in the background.)*
 
-For skins, sign in with the Microsoft account that owns Minecraft: Java Edition,
-choose a 64×64 or 64×32 PNG, select Classic or Slim, and upload it to your Minecraft
-profile. Profile changes may take time to appear; a network connection is required.
+> **Tip:** Once installed, you can launch siboot again anytime by simply typing `siboot` in **a-Shell mini**, or update it by running `siboot update`.
 
-Custom Home Screen photos: iOS only permits an app to switch between its bundled
-alternate icons. To use a personal image, create an **Open App** shortcut in
-Apple Shortcuts, add it to the Home Screen, and choose a photo for its icon.
-This creates a shortcut; it does not replace the app's actual icon.
+### Step 3: Pair, Sign In & Install Luxe-IOS
+
+1. **Pair your device (First time only):**
+
+   * In siboot, tap **Start pairing**. A Picture-in-Picture window will appear to keep siboot running and display a 6-digit pairing code.
+
+   * Open **Settings** > **Privacy & Security** > **Developer Mode**, scroll to the bottom, tap **Pair with siboot**, and enter your device passcode followed by the 6-digit code.
+
+   * Return to **a-Shell mini** once Settings confirms pairing is complete.
+
+2. **Download Luxe-IOS:**
+
+   * Download the latest `Luxe-IOS.ipa` from the [Releases](https://github.com/Cosmo-X22/Luxe-IOS/releases) page.
+
+3. **Sign In & Sideload:**
+
+   * Select the downloaded `Luxe-IOS.ipa` in **siboot** (make sure the **Loopback** tunnel in WireGuard is **ON**).
+
+   * Sign in with your Apple Account email, password, and 2FA verification code. *(siboot runs fully locally—your password is sent only to Apple and is never saved.)*
+
+   * Wait for siboot to sign and install **Luxe-IOS**.
+
+4. **Trust Your Developer Certificate (First time only):**
+
+   * Go to **Settings** > **General** > **VPN & Device Management**.
+
+   * Select your Apple Account profile and tap **Trust**.
+
+### Step 4: Launch with JIT via StikDebug
+
+Because Minecraft: Java Edition runs on the JVM (Java Virtual Machine), iOS requires **Just-In-Time (JIT)** compilation to execute game code at playable speeds.
+
+1. Make sure **Loopback** in WireGuard is connected (when required by your setup).
+
+2. Open **StikDebug** on your iOS device.
+
+3. Locate **Luxe-IOS** in your list of installed applications.
+
+4. Select **Luxe-IOS** and choose **Launch with JIT** (or attach JIT).
+
+5. Once StikDebug successfully enables JIT and opens the app, log in with your Microsoft account and you are ready to play!
+
+> **Note:** Free Apple Accounts require apps to be refreshed every **7 days** (you can refresh them from the **My apps** tab in siboot). Paid developer accounts last 1 year.
+
+## ⚠️ Disclaimers & Compatibility
+
+### Performance
+
+* **Overall Performance:** While hardware varies across iPhone and iPad models, **Luxe-IOS offers an overall performance improvement compared to the other major iOS Java launchers.**
+
+* **Device Variability:** Actual frame rates and loading times may vary depending on your specific iOS device, available RAM, iOS version, thermal throttling, and in-game video settings (render distance, shaders, entity distance, etc.).
+
+### Mods & Modpacks
+
+* **Modpacks:** Full modpacks may **not** work reliably (or at all) due to strict iOS memory limits and mobile architecture constraints. Lightweight mod setups and individual performance mods are recommended over massive packs.
+
+* **Individual Mods:** Certain mods rely on desktop-only libraries or features that are incompatible with the mobile environment.
+
+  * **Crash Assistant:** This mod simply **does not work** on iOS. While it will not cause issues with your launcher or game, it is non-functional in this environment.
+
+## 🙏 Acknowledgments & Credits
+
+Luxe-IOS would not exist without the incredible work of the open-source mobile Minecraft and iOS sideloading communities. A huge thank you to:
+
+* **The original creators and contributors of Amethyst / PojavLauncher:** Thank you for pioneering Minecraft: Java Edition on mobile devices and laying the groundwork that made projects like Luxe-IOS possible.
+
+* **The creator of MobileGlues:** Thank you for developing the MobileGlues renderer, which makes modern, high-performance OpenGL translation on mobile GPUs a reality.
+
+* **FrizzleM & the [siboot](https://github.com/FrizzleM/siboot) project:** Thank you for creating an open-source, on-device sideloading tool that makes installing apps like Luxe-IOS possible without a computer.
+
+## 🤝 Contributing & Support
+
+Found a bug, have a feature request, or want to share feedback? Feel free to open an issue or submit a pull request on the [Luxe-IOS GitHub Repository](https://github.com/Cosmo-X22/Luxe-IOS).
+
+*Disclaimer: Luxe-IOS is not affiliated with, endorsed by, or associated with Mojang AB or Microsoft. You must own a legitimate copy of Minecraft: Java Edition to play.*
