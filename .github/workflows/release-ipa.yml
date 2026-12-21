@@ -1,0 +1,167 @@
+name: Build and release iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build full unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 360
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Xcode for Liquid Glass
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          swift --version
+      - name: Install build tools
+        run: |
+          brew install xcodegen ninja cmake automake libtool autoconf pkg-config protobuf
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+      - name: Restore built runtime dependencies
+        id: runtime-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            Runtime
+            build-patches
+          key: ios-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Scripts/fetch-runtime.sh', 'Scripts/build-*.sh', '!Scripts/build-shaderc.sh', 'JavaSrc/**', 'JavaPatches/**') }}
+      - name: Fetch runtimes and native dependencies
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKIP_STIKJIT: '1'
+        run: bash Scripts/fetch-runtime.sh main '8 17 21 25'
+      - name: Build native and Java components
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        env:
+          EMIT_PATCH_DIR: ${{ github.workspace }}/build-patches
+        run: |
+          set -euo pipefail
+          mkdir -p "$EMIT_PATCH_DIR"
+          bash Scripts/build-javaapp.sh
+          LWJGL_VERSION=3.4.3 bash Scripts/build-javaapp.sh
+          bash Scripts/build-lwjgl-natives.sh
+          bash Scripts/build-mobileglues.sh
+          bash Scripts/build-spirv-cross.sh
+          bash Scripts/build-terracotta.sh --release
+      - name: Build iOS shaderc
+        run: |
+          set +e
+          bash Scripts/build-shaderc.sh 2>&1 | tee "$RUNNER_TEMP/shaderc-build.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [ "$result" -ne 0 ]; then
+            python3 Scripts/annotate-build-errors.py "$RUNNER_TEMP/shaderc-build.log"
+            exit "$result"
+          fi
+      - name: Fetch patched SDL3 for Minecraft 26.3+
+        run: |
+          set +e
+          bash Scripts/fetch-sdl3.sh > "$RUNNER_TEMP/sdl-fetch.log" 2>&1
+          result=$?
+          cat "$RUNNER_TEMP/sdl-fetch.log"
+          if [ "$result" -ne 0 ]; then
+            python3 Scripts/annotate-build-errors.py "$RUNNER_TEMP/sdl-fetch.log"
+            exit "$result"
+          fi
+      - name: Verify required runtime inputs
+        run: |
+          set -euo pipefail
+          for v in 8 17 21 25; do
+            test -s "Runtime/java_runtimes/java-$v-openjdk/release"
+            test -s "Runtime/java_runtimes/java-$v-openjdk/lib/libjli.dylib" || \
+              test -s "Runtime/java_runtimes/java-$v-openjdk/lib/jli/libjli.dylib"
+          done
+          for f in Runtime/Frameworks/libSDL3.dylib Runtime/Frameworks/liblwjgl.dylib Runtime/Frameworks/libmobileglues.dylib \
+                   Runtime/Frameworks/libspirv-cross.dylib Runtime/Frameworks/libshaderc.dylib Runtime/Frameworks341/liblwjgl.dylib \
+                   Runtime/libs/lwjgl.jar Runtime/libs341/lwjgl.jar Runtime/Terracotta/libterracotta.a \
+                   Runtime/Frameworks/libEGL.framework/libEGL Runtime/Frameworks/libGLESv2.framework/libGLESv2; do
+            test -s "$f" || { echo "Missing required dependency: $f"; exit 1; }
+          done
+      - name: Verify shaderc exports required by both LWJGL stacks
+        run: |
+          set -euo pipefail
+          for jar in Runtime/libs/lwjgl.jar Runtime/libs341/lwjgl.jar; do
+            javap -classpath "$jar" -c 'org.lwjgl.util.shaderc.Shaderc$Functions' > "$RUNNER_TEMP/shaderc-javap.txt"
+            python3 Scripts/verify-shaderc-exports.py "$RUNNER_TEMP/shaderc-javap.txt" Runtime/Frameworks/libshaderc.dylib
+          done
+      - name: Cache verified runtime dependencies
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            Runtime
+            build-patches
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+      - name: Build app for iOS devices
+        run: |
+          set -euo pipefail
+          # XcodeGen still emits the optional resource reference when it is absent.
+          # An empty plist disables CurseForge without embedding any credentials.
+          if [ ! -f Resources/Secrets.plist ]; then
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict/></plist>' > Resources/Secrets.plist
+          fi
+          xcodegen generate
+          set +e
+          xcodebuild -project Luxe.xcodeproj -scheme Luxe \
+            -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [ "$result" -ne 0 ]; then
+            python3 Scripts/annotate-build-errors.py "$RUNNER_TEMP/xcodebuild.log"
+            exit "$result"
+          fi
+      - name: Package and verify IPA
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Luxe.app"
+          test -x "$app/Luxe"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          test "$bundle_id" = 'com.cosmo-x22.luxe' || { echo "Unexpected bundle identifier: $bundle_id"; exit 1; }
+          # The normal signed build phase copies this stub, but signing is disabled here.
+          for jre in "$app"/java_runtimes/*/; do
+            test -d "$jre/lib"
+            cp "$app/Frameworks/libawt_xawt.dylib" "$jre/lib/libawt_xawt.dylib"
+          done
+          test -s "$app/Frameworks/libSDL3.dylib"
+          test -s "$app/Frameworks/libshaderc.dylib"
+          test -s "$app/LuxeJIT.js"
+          test -s "$app/UniversalJIT26Extension.js"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" dist
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/Luxe-unsigned.ipa" Payload)
+          unzip -tq dist/Luxe-unsigned.ipa
+          unzip -Z1 dist/Luxe-unsigned.ipa | grep -Fx 'Payload/Luxe.app/Frameworks/libSDL3.dylib'
+          unzip -Z1 dist/Luxe-unsigned.ipa | grep -Fx 'Payload/Luxe.app/Frameworks/libshaderc.dylib'
+          shasum -a 256 dist/Luxe-unsigned.ipa > dist/SHA256SUMS.txt
+          tar -czf dist/upstream-build-patches.tar.gz -C build-patches .
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luxe-iOS-unsigned
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="ios-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" \
+            --title "Luxe iOS build ${GITHUB_RUN_NUMBER}" --prerelease \
+            --notes "Luxe unsigned arm64 IPA with bundled Java runtimes and native components. Sign and sideload with a development certificate before installing; JIT is required. Minecraft game files are downloaded separately. Built from $GITHUB_SHA."
