@@ -96,7 +96,7 @@ $2a$10$bL4bIL5pUWqfcO7KQtnMReakwtfHbNKh6v1uTpKlzhwoueEJQnPnm
 
 ### Mods & Modpacks
 
-* **Modpacks:** Full modpacks may **not** work reliably (or at all) due to strict iOS memory limits and mobile architecture constraints. Lightweight mod setups and individual performance mods are recommended over massive packs.
+* **Modpacks:** Full modpacks may **not** work reliably (or at all) due to strict iOS memory limits and mobile architecture constraints. Lightweight mod setups and individual performance mods are recommended over massive packs. Updates in near Futur may or may not resolve some of these issues.
 * **Individual Mods:** Certain mods rely on desktop-only libraries or features that are incompatible with the mobile environment.
   * **Crash Assistant:** This mod simply **does not work** on iOS. While it will not cause issues with your launcher or game, it is non-functional in this environment.
 
